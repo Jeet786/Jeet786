@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Decisionboard — The Evolution Story — Jeet Thakur</title>
+<meta name="description" content="How I built Decisionboard at Digidarts — from spotting a problem nobody had solved, to a CEO-approved dashboard, to a fully free API-native system."/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0d0f;--s1:#111318;--s2:#161b24;
+  --bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);
+  --txt:#e8e6e1;--muted:#5c5852;--dim:#9a9690;
+  --ac:#e8a045;--ac2:#c97b5a;--ac3:#7ba4c7;--ac4:#c4956a;
+  --glow:rgba(232,160,69,.18);
+  --fd:'DM Serif Display',serif;--fb:'Inter',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--txt);font-family:var(--fb);font-size:16px;line-height:1.7;overflow-x:hidden;font-weight:300;letter-spacing:.01em;}
+a{color:inherit;text-decoration:none;}
+strong{color:var(--txt);font-weight:600;}
+
+#cdot,#cring{position:fixed;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);z-index:9999;transition:opacity .2s;}
+#cdot{width:6px;height:6px;background:var(--ac);z-index:10000;border-radius:50%;}
+#cring{width:32px;height:32px;border:1px solid rgba(232,160,69,.5);opacity:.8;transition:width .25s,height .25s,border-color .25s,opacity .25s;}
+@media(hover:hover){body{cursor:none;}}
+@media(hover:none){#cdot,#cring{display:none !important;}}
+
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  opacity:.45;}
+
+.cs-topbar{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 2rem;background:rgba(12,13,15,.93);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.05);position:sticky;top:0;z-index:100;}
+.cs-back-home{font-family:var(--fb);font-size:.82rem;color:var(--muted);letter-spacing:.02em;transition:color .2s;display:flex;align-items:center;gap:.4rem;}
+.cs-back-home:hover{color:var(--ac);}
+.cs-logo{font-family:var(--fd);font-size:1.05rem;font-style:italic;color:var(--txt);}
+
+.wrap{max-width:900px;margin:0 auto;padding:3.5rem 2rem 6rem;position:relative;z-index:1;}
+
+/* HERO */
+.hero{padding:2.5rem 0 3rem;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:.55rem;background:rgba(232,160,69,.08);border:1px solid rgba(232,160,69,.22);border-radius:2rem;padding:.35rem .9rem .35rem .6rem;font-family:var(--fm);font-size:.63rem;color:var(--ac);letter-spacing:.09em;text-transform:uppercase;margin-bottom:1.4rem;}
+.hero-eyebrow-dot{width:6px;height:6px;background:var(--ac);border-radius:50%;flex-shrink:0;}
+.hero-title{font-family:var(--fd);font-size:clamp(2.2rem,5vw,3.4rem);font-weight:400;letter-spacing:-.025em;line-height:1.05;margin-bottom:1rem;}
+.hero-title em{color:var(--ac);font-style:italic;}
+.hero-sub{font-size:.96rem;color:var(--dim);line-height:1.9;max-width:700px;font-weight:300;}
+
+/* CONTEXT STRIP */
+.context-strip{display:flex;gap:1px;background:var(--bd);border-radius:.65rem;overflow:hidden;margin-top:2rem;}
+.ctx{background:var(--s1);padding:.9rem 1.3rem;flex:1;}
+.ctx-lbl{font-family:var(--fm);font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem;}
+.ctx-val{font-family:var(--fb);font-size:.84rem;font-weight:500;color:var(--txt);}
+
+/* JOURNEY */
+.journey{margin-top:3.8rem;display:flex;flex-direction:column;gap:0;}
+
+.v-block{position:relative;padding-left:2.8rem;}
+.v-block::before{content:'';position:absolute;left:.85rem;top:2.2rem;bottom:0;width:1px;background:linear-gradient(180deg,var(--bd2),var(--bd));z-index:0;}
+.v-block:last-child::before{display:none;}
+.v-dot{position:absolute;left:.45rem;top:1.85rem;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ac);background:var(--bg);z-index:1;transition:background .3s;}
+.v-block.phase2 .v-dot{border-color:var(--ac3);}
+.v-block.v3 .v-dot{border-color:var(--ac3);background:rgba(123,164,199,.15);}
+.v-block:hover .v-dot{background:var(--ac);}
+.v-block.phase2:hover .v-dot,.v-block.v3:hover .v-dot{background:var(--ac3);}
+
+.v-card{background:var(--s1);border:1px solid var(--bd);border-radius:.85rem;padding:1.8rem 2rem;transition:border-color .3s,background .3s;position:relative;overflow:hidden;}
+.v-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:.85rem .85rem 0 0;opacity:0;transition:opacity .3s;}
+.v-block .v-card::before{background:linear-gradient(90deg,var(--ac),rgba(232,160,69,.15));}
+.v-block.phase2 .v-card::before,.v-block.v3 .v-card::before{background:linear-gradient(90deg,var(--ac3),rgba(123,164,199,.15));}
+.v-block:hover .v-card{background:var(--s2);}
+.v-block:hover .v-card::before{opacity:1;}
+
+.v-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem;}
+.v-tag{font-family:var(--fm);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;padding:.25rem .7rem;border-radius:2rem;white-space:nowrap;flex-shrink:0;}
+.v-tag.paid{background:rgba(232,160,69,.09);border:1px solid rgba(232,160,69,.3);color:var(--ac);}
+.v-tag.free{background:rgba(123,164,199,.09);border:1px solid rgba(123,164,199,.3);color:var(--ac3);}
+.v-tag.wip{background:rgba(123,164,199,.06);border:1px dashed rgba(123,164,199,.3);color:var(--ac3);}
+
+.v-num{font-family:var(--fm);font-size:.62rem;letter-spacing:.14em;color:var(--muted);margin-bottom:.3rem;}
+.v-title{font-family:var(--fd);font-size:1.25rem;font-weight:400;letter-spacing:-.01em;line-height:1.2;color:var(--txt);margin-bottom:.25rem;}
+.v-subtitle{font-size:.82rem;color:var(--muted);margin-bottom:.95rem;font-style:italic;}
+.v-body{font-size:.88rem;color:var(--dim);line-height:1.82;}
+.v-body p+p{margin-top:.65rem;}
+
+.v-stats{display:flex;gap:1px;background:var(--bd);border-radius:.5rem;overflow:hidden;margin-top:1.2rem;}
+.v-stat{background:var(--s2);padding:.75rem 1.1rem;flex:1;}
+.v-stat-num{font-family:var(--fd);font-size:1.3rem;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ac);}
+.v-stat-num.blue{color:var(--ac3);}
+.v-stat-lbl{font-family:var(--fm);font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:.25rem;}
+
+.v-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:1rem;}
+.vchip{background:rgba(255,255,255,.03);border:1px solid var(--bd);font-family:var(--fm);font-size:.58rem;padding:.18rem .55rem;border-radius:2rem;color:var(--muted);}
+
+/* TRANSITION ARROWS */
+.t-arrow{display:flex;flex-direction:column;align-items:flex-start;padding:1.1rem 0 1.1rem 2.8rem;gap:.3rem;}
+.t-arrow-line{width:1px;height:26px;background:linear-gradient(180deg,rgba(232,160,69,.45),rgba(123,164,199,.45));margin-left:.38rem;}
+.t-arrow-head{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid rgba(123,164,199,.45);margin-left:.05rem;}
+.t-label{font-family:var(--fm);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:1.2rem;margin-top:-.55rem;}
+
+/* TURNING POINT */
+.turning-point{margin:0 0 0 2.8rem;background:linear-gradient(135deg,rgba(123,164,199,.06),rgba(123,164,199,.01));border:1px solid rgba(123,164,199,.18);border-left:3px solid rgba(123,164,199,.5);border-radius:.6rem;padding:1.3rem 1.6rem;}
+.tp-label{font-family:var(--fm);font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ac3);margin-bottom:.5rem;}
+.tp-text{font-size:.88rem;color:var(--dim);line-height:1.82;}
+.tp-text strong{color:var(--txt);}
+
+/* BOTTOM NAV */
+.cs-nav{display:flex;justify-content:space-between;align-items:center;padding:2rem 0;border-top:1px solid rgba(255,255,255,.06);margin-top:3.5rem;gap:1rem;flex-wrap:wrap;}
+.cs-nav-btn{font-family:var(--fb);font-size:.82rem;color:var(--muted);border:1px solid rgba(255,255,255,.09);padding:.6rem 1.1rem;border-radius:.45rem;transition:border-color .2s,color .2s;line-height:1.4;}
+.cs-nav-btn:hover{border-color:rgba(232,160,69,.35);color:var(--ac);}
+
+@media(max-width:768px){
+  .wrap{padding:2.5rem 1.25rem 4rem;}
+  .cs-topbar{padding:.9rem 1.25rem;}
+  .context-strip{flex-wrap:wrap;}
+  .ctx{min-width:calc(50% - 1px);}
+  .v-stats{flex-wrap:wrap;}
+  .v-stat{min-width:calc(50% - 1px);}
+}
+</style>
+</head>
+<body>
+
+<div id="cdot"></div>
+<div id="cring"></div>
+
+<nav class="cs-topbar">
+  <a href="index.html" class="cs-back-home">&#8592; Back to portfolio</a>
+  <span class="cs-logo">Jeet Thakur</span>
+</nav>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow"><span class="hero-eyebrow-dot"></span>Decisionboard, Built at Digidarts</div>
+    <h1 class="hero-title">I started with<br/>a paid tool.<br/><em>Then I outgrew it.</em></h1>
+    <p class="hero-sub">I saw the problem before it had a name. The media team was drowning in manual exports. The CEO wanted automation. Others were asked to solve it. I took the opportunity, proposed the approach, and built it myself, all the way from a paid Funnel.io pipeline to a fully free, API-native system. Sole owner from the beginning to now.</p>
+
+    <div class="context-strip">
+      <div class="ctx"><div class="ctx-lbl">Company</div><div class="ctx-val">Digidarts Marketing</div></div>
+      <div class="ctx"><div class="ctx-lbl">Role</div><div class="ctx-val">Marketing Analytics Analyst</div></div>
+      <div class="ctx"><div class="ctx-lbl">Ownership</div><div class="ctx-val">Sole owner, start to now</div></div>
+      <div class="ctx"><div class="ctx-lbl">Status</div><div class="ctx-val">v3.0 Live</div></div>
+    </div>
+  </div>
+
+
+  <!-- JOURNEY -->
+  <div class="journey">
+
+    <!-- ─── V1.0 ─── -->
+    <div class="v-block">
+      <div class="v-dot"></div>
+      <div class="v-card">
+        <div class="v-card-top">
+          <div>
+            <div class="v-num">Version 1.0 / Phase 1</div>
+            <div class="v-title">Funnel.io + Looker Studio</div>
+            <div class="v-subtitle">I spotted the problem, proposed the solution, and built it.</div>
+          </div>
+          <span class="v-tag paid">Paid Tool</span>
+        </div>
+        <div class="v-body">
+          <p>The media team was spending several hours each week manually exporting data from Google Ads, Meta Ads, GA4, and Shopify, without a centralized view or a standardized reporting format. Recognizing the inefficiency, the CEO highlighted the need for an automated reporting solution.</p>
+          <p>I identified this as an opportunity to address a real business problem and proposed a structured approach. The CEO recommended using Funnel.io as the ETL layer to seamlessly integrate data from all platforms into Looker Studio.</p>
+          <p>Building on this, I initiated the development of the Decisionboard using Funnel.io. After successfully delivering the first version for a client, I presented the overall architecture to the CEO and Founder. Based on their feedback, the solution was refined and subsequently rolled out across all clients. The final version comprised approximately 10&ndash;12 pages.</p>
+        </div>
+        <div class="v-stats">
+          <div class="v-stat"><div class="v-stat-num">5</div><div class="v-stat-lbl">Dashboard types built</div></div>
+          <div class="v-stat"><div class="v-stat-num">10&ndash;12</div><div class="v-stat-lbl">Pages</div></div>
+          <div class="v-stat"><div class="v-stat-num" style="color:var(--ac)">CEO</div><div class="v-stat-lbl">Approved &amp; company-wide</div></div>
+        </div>
+        <div class="v-chips">
+          <span class="vchip">Funnel.io</span><span class="vchip">Looker Studio</span><span class="vchip">Google Ads</span><span class="vchip">Meta Ads</span><span class="vchip">GA4</span><span class="vchip">Shopify</span><span class="vchip">Search Console</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARROW V1 → V2 -->
+    <div class="t-arrow">
+      <div class="t-label">Too complex to navigate. I redesigned it.</div>
+      <div class="t-arrow-line"></div>
+      <div class="t-arrow-head"></div>
+    </div>
+
+    <!-- ─── V2.0 ─── -->
+    <div class="v-block">
+      <div class="v-dot"></div>
+      <div class="v-card">
+        <div class="v-card-top">
+          <div>
+            <div class="v-num">Version 2.0 / Phase 1</div>
+            <div class="v-title">Funnel.io + Looker Studio</div>
+            <div class="v-subtitle">Same output. Leaner structure. Faster to scale.</div>
+          </div>
+          <span class="v-tag paid">Paid Tool</span>
+        </div>
+        <div class="v-body">
+          <p>10 to 12 pages was too many to navigate for daily use and too slow to replicate when onboarding new clients. I redesigned the entire information architecture myself, keeping the same insight but reducing the surface area by half. I brought it down to 5 to 7 pages, which significantly reduced complexity for end users and cut the time it took to deploy the system for each new client.</p>
+          <p>The tool underneath was still Funnel.io and it was working well. But after spending months inside this pipeline, a question was starting to form.</p>
+        </div>
+        <div class="v-stats">
+          <div class="v-stat"><div class="v-stat-num">5&ndash;7</div><div class="v-stat-lbl">Pages (down from 10&ndash;12)</div></div>
+          <div class="v-stat"><div class="v-stat-num" style="color:var(--ac)">Faster</div><div class="v-stat-lbl">Client onboarding time</div></div>
+          <div class="v-stat"><div class="v-stat-num" style="color:var(--muted)">Paid</div><div class="v-stat-lbl">Still on Funnel.io</div></div>
+        </div>
+        <div class="v-chips">
+          <span class="vchip">Funnel.io</span><span class="vchip">Looker Studio</span><span class="vchip">Data Blending</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TURNING POINT -->
+    <div class="t-arrow">
+      <div class="t-label">A question I couldn't stop thinking about.</div>
+      <div class="t-arrow-line"></div>
+      <div class="t-arrow-head"></div>
+    </div>
+
+    <div class="turning-point">
+      <div class="tp-label">The question that changed everything</div>
+      <div class="tp-text">The dashboards were live. The CEO used them every morning. Clients loved the consistency. But Funnel.io sat in the middle of the entire pipeline, doing one job: connecting APIs to Looker Studio.<br/><br/>Google Ads has a free API. Meta Ads has a free API. Shopify has a free API. These platforms expose their own data for free. Funnel.io's only value was making that connection easier, at a recurring monthly cost.<br/><br/><strong>Why are we paying for something the platforms give us for free?</strong><br/><br/>Free platform data is siloed and requires manual effort. The paid tool centralized and automated reporting. Since I understood the entire pipeline, I rebuilt it using APIs directly, reducing the cost to zero while maintaining the same efficiency and control.</div>
+    </div>
+
+    <!-- ARROW turning point → pipeline rebuild -->
+    <div class="t-arrow">
+      <div class="t-label">I removed Funnel.io and rebuilt the pipeline myself.</div>
+      <div class="t-arrow-line"></div>
+      <div class="t-arrow-head"></div>
+    </div>
+
+    <!-- ─── PIPELINE REBUILD ─── -->
+    <div class="v-block phase2">
+      <div class="v-dot"></div>
+      <div class="v-card">
+        <div class="v-card-top">
+          <div>
+            <div class="v-num">Pipeline Rebuild / Phase 2</div>
+            <div class="v-title">Direct API + Apps Script + Looker Studio</div>
+            <div class="v-subtitle">Funnel.io removed. Same dashboards. Built entirely by me. Zero cost.</div>
+          </div>
+          <span class="v-tag free">Free / $0 per month</span>
+        </div>
+        <div class="v-body">
+          <p>I built direct API connectors to Google Ads, Meta Ads, and Shopify using Apps Script, each with its own auth flow, data structure, and transformation logic. Raw API responses are cleaned, normalised across platforms, and written into structured Google Sheets tables on a scheduled trigger. Every run includes deduplication safeguards to prevent overlapping data.</p>
+          <p>Looker Studio connects to the Sheets and the dashboards look and behave identically. The output the CEO sees every morning has not changed. What changed is that I now own the entire pipeline end to end, with no paid tool, no middleware, and no dependency on anyone else's infrastructure. All the knowledge I built while working with Funnel.io went directly into replacing it.</p>
+        </div>
+        <div class="v-stats">
+          <div class="v-stat"><div class="v-stat-num blue">$0</div><div class="v-stat-lbl">Monthly tool cost</div></div>
+          <div class="v-stat"><div class="v-stat-num blue">3</div><div class="v-stat-lbl">Platforms directly connected</div></div>
+          <div class="v-stat"><div class="v-stat-num blue">Full</div><div class="v-stat-lbl">Pipeline ownership</div></div>
+        </div>
+        <div class="v-chips">
+          <span class="vchip">Apps Script</span><span class="vchip">Google Ads API</span><span class="vchip">Meta Ads API</span><span class="vchip">Shopify API</span><span class="vchip">Google Sheets</span><span class="vchip">Looker Studio</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARROW → V3 -->
+    <div class="t-arrow">
+      <div class="t-label">Taking it further. No middleware at all.</div>
+      <div class="t-arrow-line"></div>
+      <div class="t-arrow-head"></div>
+    </div>
+
+    <!-- ─── V3.0 ─── -->
+    <div class="v-block v3">
+      <div class="v-dot"></div>
+      <div class="v-card">
+        <div class="v-card-top">
+          <div>
+            <div class="v-num">Version 3.0</div>
+            <div class="v-title">API-Native Decisionboard</div>
+            <div class="v-subtitle">No paid tools. No middleware. Fully owned, end to end.</div>
+          </div>
+          <span class="v-tag wip">Live</span>
+        </div>
+        <div class="v-body">
+          <p>I built Decisionboard 3.0 using direct API integrations end to end, removing all remaining dependencies on third-party tools. Everything I learned from earlier versions, from Funnel.io connectors to custom Apps Script pipelines, has been incorporated into this iteration.</p>
+          <p>This transforms Decisionboard from just a reporting dashboard into a robust data infrastructure, fully owned and independent of external platforms.</p>
+        </div>
+        <div class="v-chips">
+          <span class="vchip">Direct API Integration</span><span class="vchip">No Paid Tools</span><span class="vchip">Full Ownership</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /journey -->
+
+  <!-- BOTTOM NAV -->
+  <div class="cs-nav">
+    <a href="index.html" class="cs-nav-btn">&#8592; Back to portfolio</a>
+    <a href="case-study-04-master-decision-board.html" class="cs-nav-btn">&#8592; 04. Master Decision Board</a>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var dot=document.getElementById('cdot'),ring=document.getElementById('cring');
+  if(!dot||!ring)return;
+  var mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';});
+  (function animate(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animate);})();
+})();
+</script>
+
+</body>
+</html>
