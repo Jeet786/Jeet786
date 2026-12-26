@@ -6,15 +6,23 @@
   "scripts": {
     "db:migrate:local": "wrangler d1 migrations apply portfolio-cms --local",
     "db:migrate:remote": "wrangler d1 migrations apply portfolio-cms --remote",
-    "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "vite build --config admin-app/vite.config.ts && node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p admin-app/tsconfig.json",
     "test:schema": "node scripts/check-schema.mjs",
     "test:security": "node scripts/test-stage4.mjs",
-    "seed:consultation": "node scripts/seed-consultation.mjs"
+    "seed:consultation": "node scripts/seed-consultation.mjs",
+    "test:admin": "node scripts/test-stage5.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "wrangler": "^4.177.0"
   }
 }

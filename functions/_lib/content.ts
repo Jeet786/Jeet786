@@ -103,7 +103,7 @@ export async function loadDocument(env: Env, res: Resource, id: string): Promise
 export async function listDocuments(
   env: Env,
   res: Resource,
-  opts: { status?: string | null; q?: string | null; limit: number; offset: number },
+  opts: { status?: string | null; q?: string | null; limit: number; offset: number; sort?: string | null; dir?: string | null },
 ) {
   const where: string[] = ['1=1'];
   const binds: unknown[] = [];
@@ -129,11 +129,18 @@ export async function listDocuments(
     env.DB.prepare(
       `SELECT ${select}, status, updated_at, published_at,
               CASE WHEN status = 'published' AND (published_at IS NULL OR updated_at > published_at) THEN 1 ELSE 0 END AS has_pending_changes
-       FROM ${res.table} WHERE ${whereSql} ORDER BY ${res.orderBy} LIMIT ? OFFSET ?`,
+       FROM ${res.table} WHERE ${whereSql} ORDER BY ${sortSql(res, opts.sort, opts.dir)} LIMIT ? OFFSET ?`,
     ).bind(...binds, opts.limit, opts.offset),
     env.DB.prepare(`SELECT count(*) AS n FROM ${res.table} WHERE ${whereSql}`).bind(...binds),
   ]);
   return { items: rows.results as Row[], total: (count.results[0] as { n: number }).n };
+}
+
+/** Sorting only by allowlisted column names; anything else falls back to the default order. */
+function sortSql(res: Resource, sort?: string | null, dir?: string | null): string {
+  const allowed = new Set([...res.listColumns, res.labelColumn, 'status', 'updated_at', 'published_at']);
+  if (!sort || !allowed.has(sort)) return res.orderBy;
+  return `${sort} ${dir === 'desc' ? 'DESC' : 'ASC'}, id`;
 }
 
 // ---------------------------------------------------------------------------

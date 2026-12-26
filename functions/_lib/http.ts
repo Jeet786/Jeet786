@@ -26,7 +26,7 @@ export const PRIVATE_HEADERS: Record<string, string> = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
 };
 
-export const API_CSP = "default-src 'none'; frame-ancestors 'none'";
+export const API_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox";
 
 export function json(data: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {

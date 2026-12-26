@@ -1,6 +1,6 @@
 # Portfolio CMS architecture
 
-Status: Stage 4 (authentication and protected API) complete. Nothing has been deployed.
+Status: Stage 5 (admin dashboard) complete. Nothing has been deployed.
 
 ## Goals and constraints
 

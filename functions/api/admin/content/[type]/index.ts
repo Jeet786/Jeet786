@@ -12,7 +12,7 @@ function resourceFrom(params: Record<string, string | string[]>) {
   return res;
 }
 
-/** GET /api/admin/content/:type?status=&q=&page=&limit= */
+/** GET /api/admin/content/:type?status=&q=&sort=&dir=asc|desc&page=&limit= */
 export const onRequestGet: PagesFunction<Env, string, RequestData> = async ({ request, env, params }) => {
   const res = resourceFrom(params);
   const url = new URL(request.url);
@@ -20,7 +20,9 @@ export const onRequestGet: PagesFunction<Env, string, RequestData> = async ({ re
   const status = url.searchParams.get('status');
   if (status && !STATUSES.has(status)) throw new HttpError(422, 'validation_failed', 'Unknown status filter.');
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100) || null;
-  const { items, total } = await listDocuments(env, res, { status, q, limit, offset });
+  const sort = url.searchParams.get('sort');
+  const dir = url.searchParams.get('dir');
+  const { items, total } = await listDocuments(env, res, { status, q, limit, offset, sort, dir });
   return json({ items, total, page, limit });
 };
 
