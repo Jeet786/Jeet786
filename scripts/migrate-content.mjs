@@ -211,13 +211,16 @@ function insertTech(joinTable, fk, parentId, name, extra) {
 }
 
 const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const techSpelling = new Map(); // lower → first spelling
+// Approved spellings for tags that appear with different capitalisation (Stage 6 review).
+const APPROVED_SPELLING = { 'semrush aio': 'Semrush AIO' };
+const techSpelling = new Map(); // lower → stored spelling
 const techUses = new Map();     // lower → Set of spellings with where
 function tech(name, where) {
   const k = name.toLowerCase();
   if (!techSpelling.has(k)) {
-    techSpelling.set(k, name);
-    insert('technologies', { id: `tech-${slugify(name) || sha(name).slice(0, 8)}`, name });
+    const stored = APPROVED_SPELLING[k] ?? name;
+    techSpelling.set(k, stored);
+    insert('technologies', { id: `tech-${slugify(stored) || sha(stored).slice(0, 8)}`, name: stored });
   }
   if (!techUses.has(k)) techUses.set(k, new Map());
   const m = techUses.get(k);
@@ -462,7 +465,7 @@ async function main() {
       doc.highlights.push({ id: hid, label: v.label, body_html: v.body_html, style: v.style });
     });
     it.tags.forEach((t, k) => { const n = tech(t, `project card ${it.title}`); insertTech('project_technologies', 'project_id', id, n, { sort_order: k }); doc.technologies.push(n); });
-    if (it.stray_br) keep(`Project card ${it.title}`, `${it.stray_br} stray <br/> between the rows and the tags`, 'Layout spacing, not content. Not stored; Stage 8 decides whether the template keeps it.');
+    if (it.stray_br) keep(`Project card ${it.title}`, `${it.stray_br} stray <br/> between the rows and the tags`, 'Unintended spacing. Removed (approved): not stored, and the Stage 8 card template does not add it.');
     if (it.footer_style) keep(`Project card ${it.title}`, `footer style="${it.footer_style}"`, 'Layout spacing for wide freelance cards; belongs to the template.');
     docs.projects.push(doc);
   }
@@ -490,7 +493,13 @@ async function main() {
   // ---- Technology spelling collisions --------------------------------------------
   const collisions = [];
   for (const [, m] of techUses) if (m.size > 1) collisions.push(Object.fromEntries(m));
-  for (const c of collisions) keep('Technologies', Object.keys(c).join(' / '), `Same tag with different capitalisation: ${JSON.stringify(c)}. Technologies are shared, so one spelling is stored ("${techSpelling.get(Object.keys(c)[0].toLowerCase())}").`);
+  for (const c of collisions) {
+    const k = Object.keys(c)[0].toLowerCase();
+    keep('Technologies', Object.keys(c).join(' / '), APPROVED_SPELLING[k]
+      ? `Standardised to "${APPROVED_SPELLING[k]}" everywhere (approved), including ${Object.entries(c).filter(([n]) => n !== APPROVED_SPELLING[k]).flatMap(([, w]) => w).join(', ')}.`
+      : `UNRESOLVED: same tag with different capitalisation: ${JSON.stringify(c)}.`);
+    if (!APPROVED_SPELLING[k]) throw new Error(`Unresolved tag spelling: ${Object.keys(c).join(' / ')}`);
+  }
 
   // Marker last: a rerun after a complete import changes nothing.
   stmts.push(`INSERT INTO site_settings (key, value_json) VALUES ('${MARKER}', ${lit(JSON.stringify({ sources: sourcesRecord }))}) ON CONFLICT DO NOTHING;`);

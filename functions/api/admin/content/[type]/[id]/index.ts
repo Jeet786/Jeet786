@@ -1,16 +1,8 @@
-import type { Env, RequestData } from '../../../../_lib/env';
-import { HttpError, json, readJson } from '../../../../_lib/http';
-import { getResource } from '../../../../_lib/resources';
-import { deleteDraft, loadDocument, saveDraft } from '../../../../_lib/content';
+import type { Env, RequestData } from '../../../../../_lib/env';
+import { HttpError, json, readJson } from '../../../../../_lib/http';
+import { target } from '../../../../../_lib/target';
+import { deleteDraft, loadDocument, saveDraft } from '../../../../../_lib/content';
 
-const ID = /^[A-Za-z0-9_-]{1,64}$/;
-
-function target(params: Record<string, string | string[]>) {
-  const res = getResource(String(params.type));
-  const id = String(params.id);
-  if (!res || !ID.test(id)) throw new HttpError(404, 'not_found', 'Item not found.');
-  return { res, id };
-}
 
 /** GET: the current DRAFT document (admin only). */
 export const onRequestGet: PagesFunction<Env, string, RequestData> = async ({ env, params }) => {

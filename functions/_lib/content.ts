@@ -16,7 +16,7 @@ import { throwIfErrors, validateObject, type Values } from './validate';
 type Row = Record<string, unknown>;
 export type Doc = Row & { id: string };
 
-const SYSTEM_COLUMNS = new Set([
+export const SYSTEM_COLUMNS = new Set([
   'id', 'status', 'published_revision_id', 'published_at', 'created_at', 'updated_at', 'deleted_at',
 ]);
 const DRAFT_REVISIONS_KEPT = 50;
@@ -147,7 +147,7 @@ function sortSql(res: Resource, sort?: string | null, dir?: string | null): stri
 // Validation
 // ---------------------------------------------------------------------------
 
-interface ValidatedDoc {
+export interface ValidatedDoc {
   row: Values;
   children: Record<string, { values: Values; id: string | null; nested?: { values: Values; id: string | null }[] }[]>;
   technologies: { name: string; show_on_card?: number; show_on_page?: number; card_order?: number; page_order?: number }[] | null;
@@ -345,7 +345,7 @@ function seoStatement(env: Env, owner: string, id: string, seo: Values): D1Prepa
   ).bind(newId(), owner, id, ...c.map((k) => seo[k] ?? null), nowIso());
 }
 
-async function writeDraftRevision(env: Env, res: Resource, id: string, actor: string) {
+export async function writeDraftRevision(env: Env, res: Resource, id: string, actor: string) {
   const doc = await loadDocument(env, res, id);
   if (!doc) return;
   const snapshot = JSON.stringify(doc);
@@ -368,7 +368,7 @@ async function writeDraftRevision(env: Env, res: Resource, id: string, actor: st
   ]);
 }
 
-async function assertSlugFree(env: Env, res: Resource, slug: unknown, selfId: string | null) {
+export async function assertSlugFree(env: Env, res: Resource, slug: unknown, selfId: string | null) {
   if (!('slug' in res.schema) || typeof slug !== 'string') return;
   const hit = await env.DB.prepare(`SELECT id FROM ${res.table} WHERE slug = ? AND id IS NOT ?`).bind(slug, selfId).first();
   if (hit) throw new HttpError(409, 'slug_taken', 'Another item already uses this URL slug.', { fields: { slug: 'Already in use.' } });
@@ -378,6 +378,28 @@ export interface SaveOptions {
   expectedUpdatedAt?: string | null;
   confirmations?: Record<string, unknown>;
   ipHash?: string;
+}
+
+/**
+ * Statements that replace an item's children, technologies and SEO with a
+ * validated document. With replaceSeo, a document without SEO removes the SEO
+ * row too (used by rollback, so the restored state is complete).
+ */
+export function documentStatements(env: Env, res: Resource, id: string, v: ValidatedDoc, replaceSeo = false): D1PreparedStatement[] {
+  const stmts: D1PreparedStatement[] = [];
+  for (const def of res.children) stmts.push(...childStatements(env, def, def.parentFk ? id : null, v.children[def.key]));
+  if (res.technologies && v.technologies) stmts.push(...technologyStatements(env, res, id, v.technologies));
+  if (res.seoOwner && v.seo) stmts.push(seoStatement(env, res.seoOwner, id, v.seo));
+  else if (res.seoOwner && replaceSeo) stmts.push(env.DB.prepare('DELETE FROM seo_metadata WHERE owner_type = ? AND owner_id = ?').bind(res.seoOwner, id));
+  return stmts;
+}
+
+/** Status columns of one item (respecting singleton and soft-delete rules). */
+export async function itemMeta(env: Env, res: Resource, id: string) {
+  const f = idFilter(res);
+  return env.DB.prepare(`SELECT id, status, updated_at, published_revision_id, published_at FROM ${res.table} WHERE id = ?${notDeleted(res)}${f.sql}`)
+    .bind(id, ...f.binds)
+    .first<{ id: string; status: string; updated_at: string; published_revision_id: string | null; published_at: string | null }>();
 }
 
 /** Replace the draft of an existing item. Never touches published snapshots. */
@@ -404,9 +426,7 @@ export async function saveDraft(env: Env, res: Resource, id: string, data: unkno
     env.DB.prepare(`UPDATE ${res.table} SET ${rowCols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ? AND updated_at = ?`)
       .bind(...rowCols.map((c) => v.row[c] ?? null), now, id, current.updated_at),
   ];
-  for (const def of res.children) stmts.push(...childStatements(env, def, def.parentFk ? id : null, v.children[def.key]));
-  if (res.technologies && v.technologies) stmts.push(...technologyStatements(env, res, id, v.technologies));
-  if (res.seoOwner && v.seo) stmts.push(seoStatement(env, res.seoOwner, id, v.seo));
+  stmts.push(...documentStatements(env, res, id, v));
   stmts.push(auditStmt(env, admin.email, 'update', res.entityType, id, { sanitized: Object.keys(v.sanitized) }, opts.ipHash));
 
   await env.DB.batch(stmts);
@@ -452,7 +472,7 @@ export async function deleteDraft(env: Env, res: Resource, id: string, admin: Ad
 export const HOME_NOINDEX_CONFIRMATION = 'NOINDEX HOMEPAGE';
 
 /** The homepage may only be set to noindex with an explicit typed confirmation. */
-function guardHomepageNoindex(res: Resource, v: ValidatedDoc, confirmations: Record<string, unknown> = {}) {
+export function guardHomepageNoindex(res: Resource, v: ValidatedDoc, confirmations: Record<string, unknown> = {}) {
   if (res.seoOwner !== 'home' || !v.seo) return;
   if (v.seo.robots_index === 0 && confirmations.home_noindex !== HOME_NOINDEX_CONFIRMATION) {
     throw new HttpError(422, 'confirmation_required',

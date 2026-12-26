@@ -1,6 +1,6 @@
 # Portfolio CMS architecture
 
-Status: Stage 6 (content migration) complete. Nothing has been deployed or published.
+Status: Stage 7 (publishing, preview and rollback) complete. Nothing has been deployed or published. See [PUBLISHING.md](PUBLISHING.md).
 
 ## Goals and constraints
 
@@ -60,7 +60,7 @@ Each publish, unpublish or rollback increments `publish_version`, so the old cac
 - **Entity rows hold the draft.** This covers profile, page sections, skills, experience, projects, case studies, education and certifications, together with their child tables and SEO.
 - **Publish** writes the full draft (row, children and SEO) to `content_revisions` as an immutable JSON snapshot. It then sets `published_revision_id` and `status = 'published'`, logs the change in `publication_history`, and increments `publish_version`.
 - **Unpublish** sets `status = 'unpublished'`. The item leaves public listings and the sitemap; its snapshots stay.
-- **Rollback** points `published_revision_id` at an earlier publish snapshot. It is recorded as a new history entry. It can also copy that snapshot back into the draft.
+- **Rollback** republishes an earlier publish snapshot as a new publish revision and restores the draft to it completely (row, children, technologies and SEO). The replaced draft is kept as a draft revision first.
 - **Draft checkpoints** are written to `content_revisions` with `kind = 'draft'` on save, so edit history can be recovered.
 - **`lastmod`** in the sitemap is the publish time of the latest snapshot whose `content_hash` changed.
 

@@ -5,6 +5,7 @@ import { SeoEditor } from '../components/seo';
 import { ErrorBox, formatDate, Loading, StatusBadge, useApp, useConfirm } from '../components/ui';
 import { linkProps, navigate, setNavigationGuard } from '../router';
 import { RESOURCE_LABELS, SECTION_NAMES } from '../labels';
+import { PublishDialog } from '../components/publish';
 
 type Row = Record<string, unknown>;
 
@@ -38,6 +39,7 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   // A new item's editor remounts under its new id; carry the sanitiser notice across.
   const [sanitized, setSanitized] = useState<Record<string, string[]>>(() => { const n = carriedNotice; carriedNotice = {}; return n; });
   const names = RESOURCE_LABELS[spec.type];
@@ -132,6 +134,24 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
     }
   };
 
+  const unpublish = async () => {
+    const ok = await confirm({
+      title: `Take this ${names?.singular.toLowerCase() ?? 'item'} off the live site?`,
+      message: <p>It disappears from the public website and its listings. Your draft and every published version are kept, so you can publish it again or roll back later.</p>,
+      confirmLabel: 'Unpublish', danger: true,
+    });
+    if (!ok || !doc) return;
+    try {
+      await api(`/content/${spec.type}/${encodeURIComponent(id)}/unpublish`, { method: 'POST', body: { confirm: true, expected_updated_at: doc.updated_at } });
+      toast('ok', 'Unpublished. It is no longer on the live site.');
+      refreshCounts();
+      await load();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'edit_conflict') setConflict(true);
+      toast('error', (e as Error).message);
+    }
+  };
+
   const errorCount = useMemo(() => Object.keys(errors).length, [errors]);
 
   if (loadError) return <ErrorBox error={loadError} onRetry={load} />;
@@ -143,6 +163,10 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
   return (
     <div className="editor">
       {confirmView}
+      {publishing ? (
+        <PublishDialog type={spec.type} id={id} onClose={() => setPublishing(false)}
+          onPublished={async () => { setPublishing(false); toast('ok', 'Published. The live site now shows this version.'); refreshCounts(); await load(); }} />
+      ) : null}
       <div className="page-head">
         <div>
           {spec.singletonIds?.length !== 1 ? <a className="back" {...linkProps(listPath)}>← {names?.title}</a> : null}
@@ -150,7 +174,8 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
           <div className="meta">
             {isNew ? <StatusBadge status="draft" /> : <StatusBadge status={doc.status as string} pending={pending} />}
             {!isNew ? <span className="muted">Last saved {formatDate(doc.updated_at as string)}</span> : null}
-            {doc.published_at ? <span className="muted">· Published {formatDate(doc.published_at as string)}</span> : null}
+            {doc.published_at && doc.status === 'published' ? <span className="muted">· Published {formatDate(doc.published_at as string)}</span> : null}
+            {!isNew ? <a className="muted" {...linkProps(`/content/${spec.type}/${id}/history`)} data-testid="history-link">· Version history</a> : null}
           </div>
         </div>
       </div>
@@ -200,12 +225,21 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
       ) : null}
 
       <div className="savebar">
-        <span className="muted">{dirty ? 'Unsaved changes' : 'All changes saved'} · Saving updates the draft only; the live site does not change.</span>
+        <span className="muted" data-testid="savebar-text">
+          {dirty ? 'Unsaved changes' : 'All changes saved'} · <strong>Save draft</strong> keeps changes private. <strong>Publish…</strong> lets you review them, then puts this item on the live site.
+        </span>
         <div className="savebar-actions">
           {!isNew && spec.canDelete ? <button className="btn btn-danger-ghost" onClick={remove} disabled={saving}>Delete</button> : null}
+          {!isNew && !spec.singletonIds && doc.status === 'published' ? <button className="btn btn-danger-ghost" onClick={unpublish} disabled={saving || dirty} data-testid="unpublish">Unpublish…</button> : null}
           <button className="btn btn-primary" onClick={() => save()} disabled={saving || (!dirty && !isNew)} data-testid="save">
             {saving ? 'Saving…' : 'Save draft'}
           </button>
+          {!isNew ? (
+            <button className="btn btn-publish" onClick={() => setPublishing(true)} disabled={saving || dirty} data-testid="publish"
+              title={dirty ? 'Save the draft first. Only saved drafts can be published.' : 'Review the changes, then publish'}>
+              Publish…
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

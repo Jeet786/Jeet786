@@ -8,6 +8,7 @@ import { ResourceEditor } from './pages/ResourceEditor';
 import { MediaLibrary } from './pages/Media';
 import { Enquiries, EnquiryDetail } from './pages/Enquiries';
 import { SeoSettings } from './pages/Seo';
+import { History } from './pages/History';
 
 const NAV: { to: string; label: string; group?: string }[] = [
   { to: '/', label: 'Overview' },
@@ -78,6 +79,7 @@ export function App() {
       ? <Redirect to={`/content/${spec.type}/${spec.singletonIds[0]}`} />
       : <ResourceList key={spec.type} spec={spec} query={query} />;
   } else if ((m = match('/content/:type/:id', path)) && specOf(m.type)) page = <ResourceEditor key={`${m.type}/${m.id}`} spec={specOf(m.type)!} id={m.id} />;
+  else if ((m = match('/content/:type/:id/history', path)) && specOf(m.type)) page = <History key={`${m.type}/${m.id}`} spec={specOf(m.type)!} id={m.id} />;
   else if (path === '/media') page = <MediaLibrary />;
   else if (path === '/seo') page = <SeoSettings />;
   else if (path === '/enquiries') page = <Enquiries query={query} />;

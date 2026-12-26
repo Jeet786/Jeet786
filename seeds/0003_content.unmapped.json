@@ -32,7 +32,7 @@
  {
   "where": "Project card Decisionboard",
   "what": "1 stray <br/> between the rows and the tags",
-  "reason": "Layout spacing, not content. Not stored; Stage 8 decides whether the template keeps it."
+  "reason": "Unintended spacing. Removed (approved): not stored, and the Stage 8 card template does not add it."
  },
  {
   "where": "Project card Eventia Hospitality",
@@ -82,6 +82,6 @@
  {
   "where": "Technologies",
   "what": "Semrush AIO / SEMrush AIO",
-  "reason": "Same tag with different capitalisation: {\"Semrush AIO\":[\"experience: Digidarts Marketing Pvt. Ltd.\"],\"SEMrush AIO\":[\"project card DareAISearch\"]}. Technologies are shared, so one spelling is stored (\"Semrush AIO\")."
+  "reason": "Standardised to \"Semrush AIO\" everywhere (approved), including project card DareAISearch."
  }
 ]
