@@ -6,9 +6,11 @@
 //
 // Usage: node scripts/seed-consultation.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readOriginal } from './lib/original.mjs';
 
 const html = readFileSync('index.html', 'utf8');
-const js = readFileSync('js/main.js', 'utf8');
+// The PRICING table was removed from js/main.js in Stage 8; read the approved original.
+const js = readOriginal('js/main.js', 'utf8');
 
 const decode = (s) => s
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))

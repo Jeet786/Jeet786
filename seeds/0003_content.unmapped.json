@@ -77,7 +77,7 @@
  {
   "where": "js/main.js",
   "what": "Geo-pricing table and applyPricing()",
-  "reason": "Prices migrated (0002); main.js itself unchanged until the Stage 8 decision."
+  "reason": "Prices migrated (0002). Since Stage 8, main.js shows the published prices from /api/consultation-pricing instead of its own table."
  },
  {
   "where": "Technologies",

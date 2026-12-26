@@ -552,3 +552,6 @@ nav{z-index:500;}
 /* 2026-12 content update */
 .csub + .csub{margin-top:-1.6rem;}
 .exp-card-desc .oitem{color:var(--dim);}
+
+/* CMS: optional project thumbnail (only rendered when a thumbnail is set) */
+.prod-card-thumb{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.6rem;border:1px solid var(--bd);margin:0 0 1.2rem;}

@@ -48,7 +48,12 @@ export const onRequestDelete: PagesFunction<Env, string, RequestData> = async ({
   if (body?.confirm !== true) throw new HttpError(422, 'confirmation_required', 'Deletion must be confirmed.');
   if (row.legacy_path && !row.r2_key) throw new HttpError(409, 'legacy_file', 'This image is part of the static site and cannot be deleted here.');
   const usage = await findUsage(env, row.id as string);
-  if (usage.length) throw new HttpError(409, 'in_use', 'This file is still used. Remove it from these items first.', { usage });
+  if (usage.length) {
+    const onlyHistory = usage.every((u) => u.historical);
+    throw new HttpError(409, 'in_use', onlyHistory
+      ? 'An earlier published version uses this file, so it is kept to make rolling back to that version possible.'
+      : 'This file is still used. Remove it from these items first.', { usage });
+  }
   await env.DB.batch([
     env.DB.prepare('UPDATE media SET deleted_at = ?, updated_at = ? WHERE id = ?').bind(nowIso(), nowIso(), row.id),
     auditStmt(env, data.admin!.email, 'media_delete', 'media', row.id as string, { key: row.r2_key }, data.ipHash as string),

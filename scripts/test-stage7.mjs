@@ -273,7 +273,8 @@ async function api() {
     await save('case-studies', 'cs-07', () => ({ slug: d1rows("SELECT slug FROM case_studies WHERE id = 'cs-07'")[0].slug === c6.slug ? 'case-study-07-tmp' : c7.slug }));
   }
 
-  // Rollback to a version whose image was deleted afterwards
+  // Images used by any published version (even an earlier one) cannot be deleted,
+  // so rolling back to that version always works (Stage 8 decision).
   {
     const f = new FormData();
     f.set('file', new Blob([png(4, 3)]), 'thumb.png');
@@ -287,12 +288,16 @@ async function api() {
     check('media', 'an image used by the live site cannot be deleted', r.status === 409, r.text);
     await save('projects', 'proj-geardrift', () => ({ thumbnail_media_id: null }));
     await publish('projects', 'proj-geardrift');
+    const g2 = (await history('projects', 'proj-geardrift')).live_revision_id;
     r = await call(`/api/admin/media/${mid}`, { method: 'DELETE', body: { confirm: true } });
-    check('media', 'once no draft or live version uses it, the image can be deleted', r.status === 200, r.text);
-    r = await call(`${C}/projects/proj-geardrift/revisions/${g1}`);
+    check('media', 'an image used only by an earlier published version cannot be deleted → 409 in_use', r.status === 409 && r.json?.error?.code === 'in_use' && /earlier published version/.test(r.json?.error?.message), r.text);
+    r = await call(`/api/admin/media/${mid}`);
+    check('media', 'its usage lists the earlier published version', (r.json?.usage ?? []).some((u) => u.historical), JSON.stringify(r.json?.usage));
+    check('media', 'the file is still stored', d1rows(`SELECT COUNT(*) n FROM media WHERE id = '${mid}'`)[0].n === 1, '');
     r = await rollback('projects', 'proj-geardrift', g1);
-    check('rollback', 'rollback to a version whose image was deleted → 409 rollback_invalid, live site unchanged', r.status === 409 && r.json?.error?.code === 'rollback_invalid'
-      && (await get('projects', 'proj-geardrift')).thumbnail_media_id === null, r.text);
+    check('rollback', 'rollback to the earlier version restores its image', r.status === 200 && (await get('projects', 'proj-geardrift')).thumbnail_media_id === mid, r.text);
+    r = await rollback('projects', 'proj-geardrift', g2);
+    check('rollback', 'rolling forward again removes it from the live card', r.status === 200 && (await get('projects', 'proj-geardrift')).thumbnail_media_id === null, r.text);
   }
 
   // ---------------- Consultation prices ----------------

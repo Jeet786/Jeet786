@@ -143,6 +143,33 @@
       botcheck: ''
     };
 
+    /* Preview pages never send anything. */
+    if (document.documentElement.hasAttribute('data-preview')) {
+      btn.textContent = 'Send Message';
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      return;
+    }
+
+    /* Also keep a copy in the site's own enquiries inbox (best effort; email delivery below is unchanged). */
+    try {
+      var hp = document.querySelector('#contactForm input[name="botcheck"]');
+      fetch('/api/contact', {
+        method: 'POST',
+        keepalive: true,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          subject: document.getElementById('cf-subject').value,
+          message: data.message,
+          source_path: location.pathname.slice(0, 200),
+          botcheck: !!(hp && hp.checked)
+        })
+      }).catch(function(){});
+    } catch (err) {}
+
     fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -275,132 +302,59 @@
 
 (function(){
 
-  // PRICING TABLE: market-rate flat prices per region (not a conversion of Rs 500)
-  // p1 = 30-min call, p2 = 1-hr consultation
-  // India is the base (₹500). All other markets priced higher to reflect local value.
-  var PRICING = {
-    // ── INDIA (base) ──────────────────────────────────────────────────────────
-    'IN': { symbol:'₹',  code:'INR', p1:500,   p2:500,   locale:'en-IN' },
+  // Consultation prices come from the CMS: /api/consultation-pricing returns the
+  // published price of each visible card for the visitor's country (Cloudflare
+  // geolocation, no third-party lookup). If it can't be reached, the prices in
+  // the page (the base price) stay as they are.
+  var PREVIEW = document.documentElement.hasAttribute('data-preview');
 
-    // ── SOUTH ASIA (affordable, slightly above India) ─────────────────────────
-    'PK': { symbol:'Rs', code:'PKR', p1:3500,  p2:3500,  locale:'en-PK' },   // ~$12
-    'BD': { symbol:'৳',  code:'BDT', p1:1500,  p2:1500,  locale:'bn-BD' },   // ~$14
-    'LK': { symbol:'Rs', code:'LKR', p1:4000,  p2:4000,  locale:'en-LK' },   // ~$13
-    'NP': { symbol:'Rs', code:'NPR', p1:1800,  p2:1800,  locale:'ne-NP' },   // ~$13
-
-    // ── USA / CANADA ──────────────────────────────────────────────────────────
-    'US': { symbol:'$',  code:'USD', p1:30,    p2:50,    locale:'en-US' },
-    'CA': { symbol:'CA$',code:'CAD', p1:40,    p2:65,    locale:'en-CA' },
-
-    // ── EUROPE (WESTERN) ─────────────────────────────────────────────────────
-    'GB': { symbol:'£',  code:'GBP', p1:25,    p2:40,    locale:'en-GB' },
-    'DE': { symbol:'€',  code:'EUR', p1:28,    p2:45,    locale:'de-DE' },
-    'FR': { symbol:'€',  code:'EUR', p1:28,    p2:45,    locale:'fr-FR' },
-    'IT': { symbol:'€',  code:'EUR', p1:25,    p2:40,    locale:'it-IT' },
-    'ES': { symbol:'€',  code:'EUR', p1:25,    p2:40,    locale:'es-ES' },
-    'NL': { symbol:'€',  code:'EUR', p1:28,    p2:45,    locale:'nl-NL' },
-    'CH': { symbol:'Fr', code:'CHF', p1:30,    p2:50,    locale:'de-CH' },
-    'SE': { symbol:'kr', code:'SEK', p1:320,   p2:520,   locale:'sv-SE' },
-    'NO': { symbol:'kr', code:'NOK', p1:320,   p2:520,   locale:'nb-NO' },
-    'DK': { symbol:'kr', code:'DKK', p1:210,   p2:340,   locale:'da-DK' },
-    'FI': { symbol:'€',  code:'EUR', p1:28,    p2:45,    locale:'fi-FI' },
-    'AT': { symbol:'€',  code:'EUR', p1:28,    p2:45,    locale:'de-AT' },
-    'BE': { symbol:'€',  code:'EUR', p1:28,    p2:45,    locale:'fr-BE' },
-    'PL': { symbol:'zł', code:'PLN', p1:120,   p2:195,   locale:'pl-PL' },
-
-    // ── MIDDLE EAST ───────────────────────────────────────────────────────────
-    'AE': { symbol:'د.إ',code:'AED', p1:110,   p2:180,   locale:'ar-AE' },
-    'SA': { symbol:'﷼',  code:'SAR', p1:110,   p2:185,   locale:'ar-SA' },
-    'QA': { symbol:'ر.ق',code:'QAR', p1:110,   p2:180,   locale:'ar-QA' },
-    'KW': { symbol:'د.ك',code:'KWD', p1:9,     p2:15,    locale:'ar-KW' },
-    'BH': { symbol:'BD', code:'BHD', p1:11,    p2:18,    locale:'ar-BH' },
-    'OM': { symbol:'ر.ع',code:'OMR', p1:11,    p2:19,    locale:'ar-OM' },
-
-    // ── ASIA PACIFIC ──────────────────────────────────────────────────────────
-    'AU': { symbol:'A$', code:'AUD', p1:45,    p2:75,    locale:'en-AU' },
-    'NZ': { symbol:'NZ$',code:'NZD', p1:50,    p2:80,    locale:'en-NZ' },
-    'SG': { symbol:'S$', code:'SGD', p1:40,    p2:65,    locale:'en-SG' },
-    'HK': { symbol:'HK$',code:'HKD', p1:230,   p2:380,   locale:'zh-HK' },
-    'JP': { symbol:'¥',  code:'JPY', p1:4500,  p2:7500,  locale:'ja-JP' },
-    'KR': { symbol:'₩',  code:'KRW', p1:40000, p2:65000, locale:'ko-KR' },
-    'CN': { symbol:'¥',  code:'CNY', p1:215,   p2:360,   locale:'zh-CN' },
-    'TW': { symbol:'NT$',code:'TWD', p1:950,   p2:1550,  locale:'zh-TW' },
-    'MY': { symbol:'RM', code:'MYR', p1:140,   p2:230,   locale:'ms-MY' },
-    'ID': { symbol:'Rp', code:'IDR', p1:470000,p2:780000,locale:'id-ID' },
-    'TH': { symbol:'฿',  code:'THB', p1:1100,  p2:1800,  locale:'th-TH' },
-    'PH': { symbol:'₱',  code:'PHP', p1:1700,  p2:2800,  locale:'en-PH' },
-    'VN': { symbol:'₫',  code:'VND', p1:760000,p2:1260000,locale:'vi-VN' },
-
-    // ── AFRICA ────────────────────────────────────────────────────────────────
-    'ZA': { symbol:'R',  code:'ZAR', p1:550,   p2:900,   locale:'en-ZA' },
-    'NG': { symbol:'₦',  code:'NGN', p1:48000, p2:80000, locale:'en-NG' },
-    'KE': { symbol:'KSh',code:'KES', p1:3900,  p2:6500,  locale:'sw-KE' },
-    'GH': { symbol:'GH₵',code:'GHS', p1:460,   p2:760,   locale:'en-GH' },
-    'EG': { symbol:'E£', code:'EGP', p1:1500,  p2:2500,  locale:'ar-EG' },
-
-    // ── LATIN AMERICA ─────────────────────────────────────────────────────────
-    'MX': { symbol:'MX$',code:'MXN', p1:510,   p2:850,   locale:'es-MX' },
-    'BR': { symbol:'R$', code:'BRL', p1:160,   p2:265,   locale:'pt-BR' },
-    'AR': { symbol:'$',  code:'ARS', p1:30000, p2:50000, locale:'es-AR' },
-    'CL': { symbol:'$',  code:'CLP', p1:28000, p2:46000, locale:'es-CL' },
-    'CO': { symbol:'$',  code:'COP', p1:125000,p2:205000,locale:'es-CO' },
-  };
-
-  var DEFAULT = PRICING['IN'];
-
-  function fmt(amount, locale) {
-    return amount.toLocaleString(locale);
+  function priceText(p) {
+    var n = Number(p.amount);
+    var s = n.toLocaleString ? n.toLocaleString(p.locale || 'en-IN') : String(n);
+    return p.symbol + s;
   }
 
-  function applyPricing(p) {
-    var p1el = document.getElementById('consult-price-1');
-    var p2el = document.getElementById('consult-price-2');
-    var sub  = document.getElementById('consult-subtitle');
-
-    var price1 = p.symbol + fmt(p.p1, p.locale);
-    var price2 = p.symbol + fmt(p.p2, p.locale);
-
-    if (p1el) p1el.innerHTML = price1 + ' <span class="consult-per">/ 30 min</span>';
-    if (p2el) p2el.innerHTML = price2 + ' <span class="consult-per">/ 1 hr</span>';
-
-    var isIndia = p.code === 'INR';
-    if (sub) {
-      sub.textContent = 'Weekend calls · ' + price1 + ' · WhatsApp to schedule'
-        + (isIndia ? '' : '  (' + p.code + ')');
-    }
-
-    // Show a small note under prices for non-India visitors
-    if (!isIndia) {
-      [p1el, p2el].forEach(function(el) {
-        if (!el) return;
-        var note = el.querySelector('.consult-currency-note');
-        if (!note) {
-          note = document.createElement('div');
-          note.className = 'consult-currency-note';
-          note.style.cssText = 'font-family:var(--fm);font-size:.57rem;color:var(--dim);letter-spacing:.07em;margin-top:.3rem;opacity:.72;';
-          el.appendChild(note);
-        }
-        note.textContent = 'Priced for ' + p.code + ' market';
-      });
+  function applyPricing(data) {
+    if (!data || !data.cards || !data.cards.length) return;
+    data.cards.forEach(function(card, i) {
+      var el = document.getElementById('consult-price-' + (i + 1));
+      if (!el || !card.price) return;
+      while (el.firstChild) el.removeChild(el.firstChild);
+      el.appendChild(document.createTextNode(priceText(card.price) + ' '));
+      var per = document.createElement('span');
+      per.className = 'consult-per';
+      per.textContent = '/ ' + card.duration;
+      el.appendChild(per);
+      if (!card.is_base) {
+        var note = document.createElement('div');
+        note.className = 'consult-currency-note';
+        note.style.cssText = 'font-family:var(--fm);font-size:.57rem;color:var(--dim);letter-spacing:.07em;margin-top:.3rem;opacity:.72;';
+        note.textContent = 'Priced for ' + card.price.code + ' market';
+        el.appendChild(note);
+      }
+    });
+    var sub = document.getElementById('consult-subtitle');
+    var first = data.cards[0];
+    if (sub && data.subtitle_template && first.price) {
+      sub.textContent = data.subtitle_template.replace('{price}', priceText(first.price))
+        + (first.is_base ? '' : '  (' + first.price.code + ')');
     }
   }
 
-  function detectAndApply() {
-    fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined })
-      .then(function(r){ return r.json(); })
-      .then(function(data) {
-        var code = (data && data.country_code) ? data.country_code.toUpperCase() : 'IN';
-        var pricing = PRICING[code] || DEFAULT;
-        applyPricing(pricing);
-      })
-      .catch(function() {
-        applyPricing(DEFAULT);
-      });
+  function loadPricing() {
+    if (!document.getElementById('consult-price-1')) return;
+    var url = (PREVIEW ? '/admin/preview' : '') + '/api/consultation-pricing';
+    var country = /[?&]country=([A-Za-z]{2})(?:&|$)/.exec(location.search);
+    if (country) url += '?country=' + country[1].toUpperCase();
+    fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(applyPricing)
+      .catch(function(){ /* keep the base prices already in the page */ });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', detectAndApply);
+    document.addEventListener('DOMContentLoaded', loadPricing);
   } else {
-    detectAndApply();
+    loadPricing();
   }
 })();

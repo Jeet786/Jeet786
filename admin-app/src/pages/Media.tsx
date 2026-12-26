@@ -5,7 +5,7 @@ import { ErrorBox, formatBytes, formatDate, Loading, Pagination, useApp, useConf
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif,application/pdf';
 const MAX = 5 * 1024 * 1024;
 
-interface Usage { where: string; id: string; live: boolean }
+interface Usage { where: string; id: string; live: boolean; historical?: boolean }
 
 export function MediaLibrary() {
   const { toast } = useApp();
@@ -194,7 +194,7 @@ function MediaDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
 
       <h3 className="sub-title">Used in</h3>
       {usage.length === 0 ? <p className="muted">Not used anywhere.</p> : (
-        <ul className="usage">{usage.map((u, i) => <li key={i}>{u.where} {u.live ? <span className="badge badge-published">live</span> : null}</li>)}</ul>
+        <ul className="usage">{usage.map((u, i) => <li key={i}>{u.where} {u.live ? <span className="badge badge-published">live</span> : null}{u.historical ? <span className="badge badge-draft" title="Kept so you can roll back to that version">version history</span> : null}</li>)}</ul>
       )}
 
       <h3 className="sub-title">Replace file</h3>

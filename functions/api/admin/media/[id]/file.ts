@@ -60,6 +60,11 @@ export const onRequestPut: PagesFunction<Env, string, RequestData> = async ({ re
         'UPDATE media SET r2_key = ?, original_filename = ?, mime_type = ?, size_bytes = ?, width = ?, height = ?, sha256 = ?, updated_at = ? WHERE id = ?',
       ).bind(key, safeFilename(file.name), type.mime, bytes.byteLength, size?.width ?? null, size?.height ?? null, sha, nowIso(), r.id),
       auditStmt(env, data.admin!.email, 'media_replace', 'media', r.id as string, { live: live.length > 0 }, data.ipHash as string),
+      // Live pages embed the file's URL (which includes its checksum): re-render them.
+      ...(live.length ? [env.DB.prepare(
+        `INSERT INTO site_settings (key, value_json, updated_at) VALUES ('publish_version', '1', ?)
+         ON CONFLICT (key) DO UPDATE SET value_json = CAST(CAST(value_json AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at`,
+      ).bind(nowIso())] : []),
     ]);
   } catch (e) {
     await bucket.delete(key);

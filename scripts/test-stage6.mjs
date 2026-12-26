@@ -7,6 +7,7 @@
 //   images and internal links, ordering, draft status, recoverable sources.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { readOriginal } from './lib/original.mjs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
@@ -99,7 +100,7 @@ async function main() {
     const f = r.key.replace('migration.source.', '');
     const v = JSON.parse(r.value_json);
     const back = gunzipSync(Buffer.from(v.data, 'base64'));
-    const file = readFileSync(f);
+    const file = readOriginal(f);
     if (!back.equals(file) || v.sha256 !== sha(file)) check('sources', `${f} recoverable byte-for-byte`, false, '');
   }
   check('sources', 'every stored source restores byte-for-byte and matches its SHA-256', !results.some((x) => x.group === 'sources' && !x.ok), '');
@@ -173,7 +174,7 @@ async function main() {
     }
 
     // ---------------- Consultation: details and all regional prices ----------------
-    const mainJs = readFileSync('js/main.js', 'utf8');
+    const mainJs = readOriginal('js/main.js', 'utf8');
     const at = mainJs.indexOf('var PRICING = ') + 'var PRICING = '.length;
     const pricing = Function(`return (${mainJs.slice(at, mainJs.indexOf('};', at) + 1)});`)();
     const services = [await get('consultation/consult-1on1-call'), await get('consultation/consult-ai-idea-to-execution')];

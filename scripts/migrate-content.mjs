@@ -16,6 +16,7 @@
 // Everything is inserted as a DRAFT: nothing here publishes anything.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { readOriginal } from './lib/original.mjs';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
@@ -231,7 +232,7 @@ function tech(name, where) {
 
 // ---------------------------------------------------------------------------
 async function main() {
-  const src = Object.fromEntries(SOURCES.map((f) => [f, readFileSync(f, 'utf8')]));
+  const src = Object.fromEntries(SOURCES.map((f) => [f, readOriginal(f, 'utf8')]));
   const browser = await chromium.launch({ executablePath: CHROME, headless: true });
   const home = await withPage(browser, src['index.html'], extractHome);
   const cases = {};
@@ -478,7 +479,7 @@ async function main() {
   keep('index.html', `<meta name="author">, og:site_name "${home.head.og_site_name}", twitter:image, og:url`, 'Site-wide constants / derived from other fields.');
   keep('case-study pages', 'Top bar, prev/next navigation ("← 03. Alert System…")', 'Generated from case-study order and titles at Stage 8; current labels recorded in the extract for comparison.');
   keep('All pages', 'HTML comments', 'Not visible; removed by the sanitiser.');
-  keep('js/main.js', 'Geo-pricing table and applyPricing()', 'Prices migrated (0002); main.js itself unchanged until the Stage 8 decision.');
+  keep('js/main.js', 'Geo-pricing table and applyPricing()', 'Prices migrated (0002). Since Stage 8, main.js shows the published prices from /api/consultation-pricing instead of its own table.');
 
   // ---- Original sources, recoverable from D1 -------------------------------------
   const sourcesRecord = {};

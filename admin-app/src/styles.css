@@ -271,3 +271,6 @@ fieldset { min-width: 0; }
 .badge-live { color: #0c1a12; background: var(--ok); border-color: var(--ok); }
 .events li { padding: .4rem 0; border-bottom: 1px solid var(--bd2); font-size: .85rem; }
 .toolbar .panel-title { margin: 0; }
+
+/* Public site page */
+.row-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }

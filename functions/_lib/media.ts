@@ -64,11 +64,31 @@ export function requireBucket(env: Env): R2Bucket {
   return env.MEDIA;
 }
 
-export interface MediaUsage { where: string; id: string; live: boolean }
+export interface MediaUsage { where: string; id: string; live: boolean; historical?: boolean }
+
+/** SQL that matches a snapshot referencing the media item, by id field or by public URL in HTML. */
+const SNAPSHOT_REF = "(r.snapshot_json LIKE ?1 OR r.snapshot_json LIKE ?2)";
+const LIVE_REVISION = `(
+            r.id IN (SELECT published_revision_id FROM profile WHERE status = 'published')
+         OR r.id IN (SELECT published_revision_id FROM page_sections WHERE status = 'published')
+         OR r.id IN (SELECT published_revision_id FROM projects WHERE status = 'published' AND deleted_at IS NULL)
+         OR r.id IN (SELECT published_revision_id FROM case_studies WHERE status = 'published' AND deleted_at IS NULL)
+         OR r.id IN (SELECT published_revision_id FROM experience WHERE status = 'published' AND deleted_at IS NULL)
+         OR r.id IN (SELECT published_revision_id FROM consultation_services WHERE status = 'published' AND deleted_at IS NULL))`;
+const refBinds = (mediaId: string) => [`%"${mediaId}"%`, `%/media/${mediaId}/%`];
+
+/** True when the public site shows this media item right now (it is in a live snapshot). */
+export async function isLiveMedia(env: Env, mediaId: string): Promise<boolean> {
+  const row = await env.DB.prepare(`SELECT 1 AS x FROM content_revisions r WHERE r.kind = 'publish' AND ${SNAPSHOT_REF} AND ${LIVE_REVISION} LIMIT 1`)
+    .bind(...refBinds(mediaId)).first();
+  return !!row;
+}
 
 /**
- * Where a media item is referenced: current drafts and the currently published
- * snapshots. `live: true` means the public site shows it right now.
+ * Where a media item is referenced: current drafts, the currently published
+ * snapshots (`live: true`: the public site shows it right now) and earlier
+ * published versions (`historical: true`: needed to roll back to them).
+ * Any usage blocks deletion.
  */
 export async function findUsage(env: Env, mediaId: string): Promise<MediaUsage[]> {
   const like = `%"${mediaId}"%`;
@@ -81,18 +101,19 @@ export async function findUsage(env: Env, mediaId: string): Promise<MediaUsage[]
     env.DB.prepare("SELECT 'social sharing image' AS w, owner_id AS id FROM seo_metadata WHERE og_image_media_id = ?").bind(mediaId),
     env.DB.prepare(
       `SELECT 'published ' || r.entity_type AS w, r.entity_id AS id FROM content_revisions r
-       WHERE r.kind = 'publish' AND r.snapshot_json LIKE ? AND (
-            r.id IN (SELECT published_revision_id FROM profile WHERE status = 'published')
-         OR r.id IN (SELECT published_revision_id FROM page_sections WHERE status = 'published')
-         OR r.id IN (SELECT published_revision_id FROM projects WHERE status = 'published')
-         OR r.id IN (SELECT published_revision_id FROM case_studies WHERE status = 'published')
-         OR r.id IN (SELECT published_revision_id FROM experience WHERE status = 'published')
-         OR r.id IN (SELECT published_revision_id FROM consultation_services WHERE status = 'published'))`,
-    ).bind(like),
+       WHERE r.kind = 'publish' AND ${SNAPSHOT_REF} AND ${LIVE_REVISION}`,
+    ).bind(...refBinds(mediaId)),
+    env.DB.prepare(
+      `SELECT DISTINCT 'earlier published version of ' || replace(r.entity_type, '_', ' ') AS w, r.entity_id AS id FROM content_revisions r
+       WHERE r.kind = 'publish' AND ${SNAPSHOT_REF} AND NOT ${LIVE_REVISION}`,
+    ).bind(...refBinds(mediaId)),
   ]);
   const out: MediaUsage[] = [];
+  const LIVE = rows.length - 2; const HIST = rows.length - 1;
   rows.forEach((r, i) => {
-    for (const row of r.results as { w: string; id: string }[]) out.push({ where: row.w, id: row.id, live: i === rows.length - 1 });
+    for (const row of r.results as { w: string; id: string }[]) {
+      out.push({ where: row.w, id: row.id, live: i === LIVE, ...(i === HIST ? { historical: true } : {}) });
+    }
   });
   return out;
 }

@@ -15,7 +15,8 @@
     "seed:content": "node scripts/migrate-content.mjs",
     "test:migration": "node scripts/test-stage6.mjs",
     "test:publishing": "node scripts/test-stage7.mjs",
-    "db:seed:local": "wrangler d1 execute portfolio-cms --local --file seeds/0002_consultation.sql && wrangler d1 execute portfolio-cms --local --file seeds/0003_content.sql"
+    "db:seed:local": "wrangler d1 execute portfolio-cms --local --file seeds/0002_consultation.sql && wrangler d1 execute portfolio-cms --local --file seeds/0003_content.sql",
+    "test:rendering": "node scripts/test-stage8.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",

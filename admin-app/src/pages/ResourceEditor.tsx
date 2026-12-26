@@ -29,6 +29,9 @@ export function titleOf(spec: ResourceSpec, doc: Row | null): string {
 
 let carriedNotice: Record<string, string[]> = {};
 
+/** Content types that appear on the public site, so they can be previewed there. */
+const PREVIEW_TYPES = ['profile', 'sections', 'skills', 'experience', 'projects', 'case-studies', 'consultation'];
+
 export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string }) {
   const { toast, schema, refreshCounts } = useApp();
   const { confirm, view: confirmView } = useConfirm();
@@ -160,6 +163,10 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
   const pending = doc.status === 'published' && (!doc.published_at || String(doc.updated_at) > String(doc.published_at));
   const listPath = spec.singletonIds?.length === 1 ? '/' : `/content/${spec.type}`;
 
+  const previewUrl = !isNew && PREVIEW_TYPES.includes(spec.type)
+    ? `/admin/preview/${spec.type === 'case-studies' && doc.slug ? encodeURIComponent(String(doc.slug)) : ''}?item=${encodeURIComponent(`${spec.type}:${id}`)}`
+    : null;
+
   return (
     <div className="editor">
       {confirmView}
@@ -229,6 +236,10 @@ export function ResourceEditor({ spec, id }: { spec: ResourceSpec; id: string })
           {dirty ? 'Unsaved changes' : 'All changes saved'} · <strong>Save draft</strong> keeps changes private. <strong>Publish…</strong> lets you review them, then puts this item on the live site.
         </span>
         <div className="savebar-actions">
+          {previewUrl ? (
+            <a className="btn" href={previewUrl} target="_blank" rel="noopener" data-testid="preview"
+              title={dirty ? 'Shows the last saved draft. Save first to include your latest edits.' : 'Shows this draft on the site, privately'}>Preview ↗</a>
+          ) : null}
           {!isNew && spec.canDelete ? <button className="btn btn-danger-ghost" onClick={remove} disabled={saving}>Delete</button> : null}
           {!isNew && !spec.singletonIds && doc.status === 'published' ? <button className="btn btn-danger-ghost" onClick={unpublish} disabled={saving || dirty} data-testid="unpublish">Unpublish…</button> : null}
           <button className="btn btn-primary" onClick={() => save()} disabled={saving || (!dirty && !isNew)} data-testid="save">

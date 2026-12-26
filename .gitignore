@@ -8,3 +8,4 @@ dist/
 scripts/.last-test-*.json
 admin-app/dist/
 scripts/.screens/
+functions/_generated/

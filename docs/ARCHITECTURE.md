@@ -1,6 +1,6 @@
 # Portfolio CMS architecture
 
-Status: Stage 7 (publishing, preview and rollback) complete. Nothing has been deployed or published. See [PUBLISHING.md](PUBLISHING.md).
+Status: Stage 8 (public site integration) complete locally. Nothing has been deployed or published. See [PUBLISHING.md](PUBLISHING.md) and [RENDERING.md](RENDERING.md).
 
 ## Goals and constraints
 
@@ -45,6 +45,7 @@ R2: uploaded media
 2. The Function reads `publish_version` from `site_settings` and looks up the edge cache using the URL and that version.
 3. On a cache miss it loads the **published snapshots** (never draft rows), renders HTML with templates that reproduce the current markup exactly, stores the result in the cache and returns it.
 4. If D1 is unreachable, the Function serves the original static HTML file, so the site cannot go blank.
+5. Rendering from the CMS only starts when the owner switches the site to `cms` mode; until then (and after switching back) the static files are served unchanged. See [RENDERING.md](RENDERING.md).
 
 Each publish, unpublish or rollback increments `publish_version`, so the old cached pages stop being used straight away. No rebuild or cache purge is needed.
 
@@ -103,10 +104,10 @@ The Pages build output becomes `dist/`, which holds the static site plus `admin/
 2. Plan ✅
 3. D1 schema and migrations ✅
 4. Authentication and protected API ✅ (118/118 local security tests; see docs/ACCESS_SETUP.md)
-5. Admin dashboard
-6. Content migration (seed generated from the current HTML)
-7. Draft, preview and publishing workflow
-8. Public website integration
-9. SEO, sitemap.xml and robots.txt
+5. Admin dashboard ✅
+6. Content migration (seed generated from the current HTML) ✅
+7. Draft, preview and publishing workflow ✅
+8. Public website integration ✅ (renderer, CMS pricing, media delivery, sitemap.xml and robots.txt; see docs/RENDERING.md)
+9. SEO management review
 10. Security, functionality and responsive testing
 11. Documentation and deployment guide

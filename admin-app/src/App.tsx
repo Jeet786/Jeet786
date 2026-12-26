@@ -9,6 +9,7 @@ import { MediaLibrary } from './pages/Media';
 import { Enquiries, EnquiryDetail } from './pages/Enquiries';
 import { SeoSettings } from './pages/Seo';
 import { History } from './pages/History';
+import { PublicSite } from './pages/PublicSite';
 
 const NAV: { to: string; label: string; group?: string }[] = [
   { to: '/', label: 'Overview' },
@@ -21,7 +22,8 @@ const NAV: { to: string; label: string; group?: string }[] = [
   { to: '/content/consultation', label: 'Consultation' },
   { to: '/content/education', label: 'Education' },
   { to: '/content/certifications', label: 'Certifications' },
-  { to: '/media', label: 'Media library', group: 'Site' },
+  { to: '/site', label: 'Public site', group: 'Site' },
+  { to: '/media', label: 'Media library' },
   { to: '/seo', label: 'SEO' },
   { to: '/enquiries', label: 'Enquiries' },
 ];
@@ -80,6 +82,7 @@ export function App() {
       : <ResourceList key={spec.type} spec={spec} query={query} />;
   } else if ((m = match('/content/:type/:id', path)) && specOf(m.type)) page = <ResourceEditor key={`${m.type}/${m.id}`} spec={specOf(m.type)!} id={m.id} />;
   else if ((m = match('/content/:type/:id/history', path)) && specOf(m.type)) page = <History key={`${m.type}/${m.id}`} spec={specOf(m.type)!} id={m.id} />;
+  else if (path === '/site') page = <PublicSite />;
   else if (path === '/media') page = <MediaLibrary />;
   else if (path === '/seo') page = <SeoSettings />;
   else if (path === '/enquiries') page = <Enquiries query={query} />;
