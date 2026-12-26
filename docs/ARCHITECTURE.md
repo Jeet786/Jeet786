@@ -1,6 +1,6 @@
 # Portfolio CMS architecture
 
-Status: Stage 5 (admin dashboard) complete. Nothing has been deployed.
+Status: Stage 6 (content migration) complete. Nothing has been deployed or published.
 
 ## Goals and constraints
 

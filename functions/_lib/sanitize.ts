@@ -28,7 +28,7 @@ const TAGS: Record<HtmlProfile, Set<string>> = {
   inline: new Set(['br', 'em', 'strong', 'b', 'i', 'span', 'a', 'code']),
   rich: new Set([
     'a', 'abbr', 'article', 'aside', 'b', 'blockquote', 'br', 'caption', 'code', 'col', 'colgroup', 'dd', 'del',
-    'details', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img',
+    'details', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img',
     'ins', 'kbd', 'li', 'mark', 'ol', 'p', 'pre', 'q', 's', 'section', 'small', 'span', 'strong', 'sub', 'summary',
     'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'time', 'tr', 'u', 'ul',
     ...SVG_TAGS, 'title',
@@ -48,6 +48,7 @@ const RICH_ATTRS = new Set([
   'preserveaspectratio', 'xmlns', 'offset', 'stop-color', 'stop-opacity', 'gradientunits', 'gradienttransform',
   'clip-path', 'mask', 'dx', 'dy', 'rotate', 'textlength',
 ]);
+const HEADING_COLOUR = /^\s*color\s*:\s*var\(--[a-z0-9-]+\)\s*;?\s*$/i;
 const INLINE_ATTRS = new Set(['class', 'href', 'target', 'rel']);
 
 const URL_ATTRS = new Set(['href', 'src', 'cite']);
@@ -73,7 +74,7 @@ export function isSafeUrl(value: string, opts: { allowMailto?: boolean } = {}): 
 
 export function isSafeStyle(value: string): boolean {
   const v = value.toLowerCase().replace(/\\/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-  if (/expression\s*\(|javascript:|vbscript:|@import|behavior\s*:|-moz-binding|<\/?style/.test(v)) return false;
+  if (/expression\s*\(|javascript:|vbscript:|@import|(?<![-\w])behavior\s*:|-moz-binding|<\/?style/.test(v)) return false;
   // url() only for in-document references such as url(#marker)
   for (const m of v.matchAll(/url\s*\(\s*(['"]?)([^'")]*)\1\s*\)/g)) {
     if (!m[2].trim().startsWith('#')) return false;
@@ -117,7 +118,9 @@ export async function sanitizeHtml(input: string, profile: HtmlProfile): Promise
           const name = rawName.toLowerCase();
           if (name.startsWith('on')) { toRemove.push(rawName); note(`${name} handler`); continue; }
           const isAria = profile === 'rich' && /^aria-[a-z-]+$/.test(name);
-          if (!allowedAttrs.has(name) && !isAria) { toRemove.push(rawName); note(`${name} attribute`); continue; }
+          // Headings may colour a span with a theme variable only (contact heading).
+          const isHeadingColour = profile === 'heading' && tag === 'span' && name === 'style' && HEADING_COLOUR.test(value);
+          if (!allowedAttrs.has(name) && !isAria && !isHeadingColour) { toRemove.push(rawName); note(`${name} attribute`); continue; }
           if (URL_ATTRS.has(name)) {
             const ok = name === 'src' ? isSafeUrl(value, { allowMailto: false }) && !value.startsWith('#') : isSafeUrl(value);
             if (!ok) { toRemove.push(rawName); note(`unsafe ${name}`); continue; }
@@ -146,5 +149,8 @@ export async function sanitizeHtml(input: string, profile: HtmlProfile): Promise
 export function isSafeCss(css: string): boolean {
   const v = css.toLowerCase();
   if (/<\/?\s*(style|script)|<!--|-->/.test(v)) return false;
-  return isSafeStyle(css);
+  // Inline image data (e.g. case study 03's noise texture) cannot run script.
+  return isSafeStyle(css.replace(DATA_IMAGE_URL, 'none'));
 }
+
+const DATA_IMAGE_URL = /url\(\s*(["'])data:image\/(?:png|jpeg|gif|webp|avif|svg\+xml)[;,](?:(?!\1)[^<>])*\1\s*\)/gi;

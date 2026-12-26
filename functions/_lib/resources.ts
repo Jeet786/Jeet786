@@ -203,7 +203,7 @@ export const RESOURCES: Record<string, Resource> = {
       card_cta_label: str(120),
       body_html: html('rich', 300000, true),
       layout: { type: 'enum', values: ['standard', 'standalone'], required: true },
-      stylesheet: { type: 'enum', values: ['css/case-study.css', 'css/decisionboard.css'], required: true },
+      stylesheet: { type: 'enum', values: ['css/case-study.css', 'css/decisionboard.css', 'none'], required: true },
       extra_css: { type: 'css', max: 100000 },
       show_in_work_grid: { type: 'bool', default: 1 },
       hero_media_id: { type: 'id' },

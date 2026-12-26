@@ -11,7 +11,10 @@
     "test:schema": "node scripts/check-schema.mjs",
     "test:security": "node scripts/test-stage4.mjs",
     "seed:consultation": "node scripts/seed-consultation.mjs",
-    "test:admin": "node scripts/test-stage5.mjs"
+    "test:admin": "node scripts/test-stage5.mjs",
+    "seed:content": "node scripts/migrate-content.mjs",
+    "test:migration": "node scripts/test-stage6.mjs",
+    "db:seed:local": "wrangler d1 execute portfolio-cms --local --file seeds/0002_consultation.sql && wrangler d1 execute portfolio-cms --local --file seeds/0003_content.sql"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
