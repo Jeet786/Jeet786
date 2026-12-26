@@ -23,6 +23,7 @@ Source of truth: [`migrations/`](../migrations). Validate locally with `node scr
 | Projects | `projects`, `project_highlights`, `project_technologies`, `project_gallery` | Product and freelance cards |
 | Case studies | `case_studies`, `case_study_technologies`, `case_study_media` | The 10 case studies and the Decisionboard story page |
 | Education | `education`, `certifications` | Admin only until a public section is approved |
+| Consultation | `consultation_services`, `consultation_prices` | Consultation cards and their regional prices |
 | Enquiries | `enquiries`, `rate_limits` | Private contact inbox and rate limiting |
 
 ## Publish units
@@ -35,6 +36,7 @@ Source of truth: [`migrations/`](../migrations). Validate locally with `node scr
 | `experience` | row id | row, sections, items, technologies |
 | `project` | row id | row, highlights, technologies, gallery |
 | `case_study` | row id | row, technologies, media, SEO |
+| `consultation` | row id | row and regional prices |
 | `education` / `certification` | row id | the row |
 
 ## Conventions

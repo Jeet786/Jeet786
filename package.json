@@ -5,9 +5,16 @@
   "type": "module",
   "scripts": {
     "db:migrate:local": "wrangler d1 migrations apply portfolio-cms --local",
-    "db:migrate:remote": "wrangler d1 migrations apply portfolio-cms --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply portfolio-cms --remote",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:schema": "node scripts/check-schema.mjs",
+    "test:security": "node scripts/test-stage4.mjs",
+    "seed:consultation": "node scripts/seed-consultation.mjs"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^7.1.2",
     "wrangler": "^4.177.0"
   }
 }

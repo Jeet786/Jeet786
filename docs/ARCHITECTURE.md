@@ -1,6 +1,6 @@
 # Portfolio CMS architecture
 
-Status: Stage 3 (database schema) complete. Nothing has been deployed.
+Status: Stage 4 (authentication and protected API) complete. Nothing has been deployed.
 
 ## Goals and constraints
 
@@ -20,6 +20,8 @@ Status: Stage 3 (database schema) complete. Nothing has been deployed.
 | Unknown URLs | Unchanged: the homepage is still served for unknown paths |
 | `decisionboard-combined__1_.html` | Kept in the repository |
 | Education and certifications | Admin module only; no public section until approved |
+| Consultation cards | Editable (copy, prices incl. regional prices, currency, booking links, order, visibility); price changes need explicit confirmation at publish |
+| In-page case-study panels in index.html | Stay fixed in the templates |
 
 ## Components
 
@@ -100,7 +102,7 @@ The Pages build output becomes `dist/`, which holds the static site plus `admin/
 1. Audit ✅
 2. Plan ✅
 3. D1 schema and migrations ✅
-4. Authentication and protected API
+4. Authentication and protected API ✅ (118/118 local security tests; see docs/ACCESS_SETUP.md)
 5. Admin dashboard
 6. Content migration (seed generated from the current HTML)
 7. Draft, preview and publishing workflow
