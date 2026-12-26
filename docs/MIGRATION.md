@@ -52,7 +52,7 @@ Production happens at deployment, after approval (see the deployment guide in St
 
 - **Clean URLs.** Case-study JSON-LD URLs use the clean URL (`/case-study-04-master-decision-board`), as approved. Canonical URLs are left empty, which means "the clean URL"; they take effect only when published.
 - **Whitespace.** Leading and trailing whitespace of each case-study body is trimmed by the validator.
-- **Decisionboard HTML comments.** Six comments in the Decisionboard page body are not stored; the sanitiser strips comments on every save.
+- **Decisionboard HTML comments.** Twelve comments in the Decisionboard page body are not stored; the sanitiser strips comments on every save.
 - **JSON-LD formatting.** JSON-LD is stored minified. The content is identical.
 - **Image types.** Four `.png` files are JPEGs and are recorded as `image/jpeg`. The files and their URLs are unchanged.
 
