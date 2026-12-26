@@ -3,8 +3,19 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>03. Alert System: Multi-Metric Performance Monitoring — Jeet Thakur</title>
-<meta name="description" content="Case study: Alert System: Multi-Metric Performance Monitoring by Jeet Thakur, Marketing Analytics Analyst"/>
+<title>Alert System: Multi-Metric Performance Monitoring | Jeet Thakur | Marketing &amp; Product Analyst</title>
+<meta name="description" content="Case study by Jeet Thakur, Marketing &amp; Product Analyst: Building an automated multi-metric alert system that flags performance anomalies across campaigns in real time."/>
+
+<meta name="robots" content="index, follow"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Alert System: Multi-Metric Performance Monitoring | Jeet Thakur"/>
+<meta property="og:description" content="Case study by Jeet Thakur, Marketing &amp; Product Analyst: Building an automated multi-metric alert system that flags performance anomalies across campaigns in real time."/>
+<meta property="og:url" content="https://jeetthakur.co.in/case-study-03-alert-system.html"/>
+<meta property="og:site_name" content="Jeet Thakur Portfolio"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Alert System: Multi-Metric Performance Monitoring | Jeet Thakur"/>
+<meta name="twitter:description" content="Case study by Jeet Thakur, Marketing &amp; Product Analyst: Building an automated multi-metric alert system that flags performance anomalies across campaigns in real time."/>
+<link rel="canonical" href="https://jeetthakur.co.in/case-study-03-alert-system.html"/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -241,8 +252,8 @@ main{position:relative;z-index:1;padding-top:68px;}
 .imp-num{font-family:var(--fd);font-size:1.85rem;font-weight:800;letter-spacing:-.03em;line-height:1;}
 .imp-num .ia{color:var(--ac);}
 .imp-lbl{font-family:var(--fm);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:.32rem;}
-.eg2{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:1.8rem;}
-.eg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2rem;margin-bottom:1.8rem;}
+.eg2{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:1.8rem;align-items:start;}
+.eg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2rem;margin-bottom:1.8rem;align-items:start;}
 .ebox{}
 .elbl{font-family:var(--fb);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin-bottom:.6rem;padding-bottom:.45rem;border-bottom:1px solid var(--bd);font-weight:600;opacity:.85;}
 .etxt{font-size:.86rem;color:var(--dim);line-height:1.72;}
@@ -385,12 +396,12 @@ footer p{font-family:var(--fm);font-size:.61rem;letter-spacing:.1em;color:var(--
 @keyframes revealUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
 
-/* SECTION RHYTHM — each section breathes differently */
+/* SECTION RHYTHM : each section breathes differently */
 section{position:relative;}
 section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.06) 20%,rgba(255,255,255,.06) 80%,transparent 100%);}
 #hero::before{display:none;}
 
-/* AMBIENT DEPTH — very subtle noise texture on background */
+/* AMBIENT DEPTH : very subtle noise texture on background */
 body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5;}
 main,nav,footer{position:relative;z-index:1;}
 
@@ -441,6 +452,31 @@ main,nav,footer{position:relative;z-index:1;}
   .htitle{font-size:clamp(2.2rem,12vw,3rem);}
   .bnum{font-size:2.3rem;}.bbreak-num{font-size:1.7rem;}
 }
+
+/* =============================================
+   RESPONSIVE FIXES — mobile & tablet
+   ============================================= */
+
+/* FIX 1: images always constrained */
+img { max-width: 100%; height: auto; }
+
+/* FIX 2: steps table — prevent horizontal overflow */
+.steps-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* FIX 3: hero grid fluid at tablet (768–1024px) instead of hard 320px column */
+@media(max-width:1024px){
+  .hero-inner { grid-template-columns: minmax(260px, 30%) 1fr; }
+}
+
+/* FIX 4: experience overview — collapse further on small phones */
+@media(max-width:480px){
+  .exp-overview { grid-template-columns: repeat(2,1fr); }
+  .exp-ov-cell:last-child:nth-child(5) { grid-column: span 2; }
+}
+@media(max-width:360px){
+  .exp-overview { grid-template-columns: 1fr; }
+  .exp-ov-cell:last-child:nth-child(5) { grid-column: span 1; }
+}
 </style>
 <style>
 /* STANDALONE CS PAGE */
@@ -457,6 +493,34 @@ body{background:var(--bg);color:var(--txt);font-family:var(--fb);font-size:16px;
 .cs-nav-btn:hover{border-color:rgba(232,160,69,.35);color:var(--ac);}
 @media(max-width:600px){.cs-standalone-wrap{padding:2rem 1.25rem 4rem;}.cs-topbar{padding:.9rem 1.25rem;}}
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Alert System: Multi-Metric Performance Monitoring",
+      "description": "Case study by Jeet Thakur, Marketing & Product Analyst: Building an automated multi-metric alert system that flags performance anomalies across campaigns in real time.",
+      "author": {
+        "@type": "Person",
+        "name": "Jeet Thakur",
+        "url": "https://jeetthakur.co.in",
+        "jobTitle": "Marketing & Product Analyst",
+        "worksFor": {"@type": "Organization", "name": "Digidarts"}
+      },
+      "url": "https://jeetthakur.co.in/case-study-03-alert-system.html",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Portfolio", "item": "https://jeetthakur.co.in"},
+        {"@type": "ListItem", "position": 2, "name": "Alert System: Multi-Metric Performance Monitoring", "item": "https://jeetthakur.co.in/case-study-03-alert-system.html"}
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -482,8 +546,8 @@ body{background:var(--bg);color:var(--txt);font-family:var(--fb);font-size:16px;
       <div class="cs-page-body">
         <div class="cs-diagram"><svg width="100%" viewBox="0 0 680 185"><defs><marker id="d2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect x="20" y="58" width="110" height="44" rx="8" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)" stroke-width="0.5"/><text x="75" y="72" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#dde2ee">Meta Ads</text><text x="75" y="88" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#56627a">Platform data</text><rect x="20" y="112" width="110" height="44" rx="8" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)" stroke-width="0.5"/><text x="75" y="126" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#dde2ee">Google Ads</text><text x="75" y="142" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#56627a">Platform data</text><line x1="130" y1="80"  x2="178" y2="105" stroke="#56627a" stroke-width="1" marker-end="url(#d2)"/><line x1="130" y1="134" x2="178" y2="115" stroke="#56627a" stroke-width="1" marker-end="url(#d2)"/><rect x="180" y="82" width="130" height="50" rx="8" fill="rgba(107,159,255,.1)" stroke="rgba(107,159,255,.3)" stroke-width="0.5"/><text x="245" y="99" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#6b9fff">Deviation calc</text><text x="245" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#56627a">Yesterday vs avg</text><line x1="310" y1="107" x2="345" y2="107" stroke="#56627a" stroke-width="1" marker-end="url(#d2)"/><rect x="347" y="82" width="130" height="50" rx="8" fill="rgba(79,255,176,.1)" stroke="rgba(79,255,176,.3)" stroke-width="0.5"/><text x="412" y="99" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#4fffb0">Correlation</text><text x="412" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#56627a">CPM+CPC+CTR rules</text><line x1="477" y1="107" x2="512" y2="107" stroke="#56627a" stroke-width="1" marker-end="url(#d2)"/><rect x="514" y="82" width="146" height="50" rx="8" fill="rgba(255,107,107,.1)" stroke="rgba(255,107,107,.3)" stroke-width="0.5"/><text x="587" y="99" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" fill="#ff6b6b">Email alert</text><text x="587" y="115" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#56627a">Only if rows exist</text><text x="340" y="170" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#56627a">No rows = no email. Prevents alert fatigue.</text></svg></div>
         <div class="eg2">
-          <div class="ebox"><div class="elbl">System Design</div><div class="steps">
-            <div class="step"><span class="stepn">01</span><span class="step-body"><strong>Platform-Specific Alerts:</strong> Built independently for Meta and Google Ads with different benchmarks. Covered Spend, CPM, CPC, and CTR per platform.</span></div>
+          <div class="ebox"><div class="elbl">System Design</div><div class="steps-wrap"><div class="steps">
+            <div class="step"><span class="stepn">01</span><span class="step-body"><strong>Platform-Specific Alerts:</strong> Built independently for Meta and Google Ads with different benchmarks. Covered Spend, CPM, CPC, and CTR per platform.</span></div></div>
             <div class="step"><span class="stepn">02</span><span class="step-body"><strong>Deviation Alerts:</strong> Compared yesterday vs last X days average. Triggered when deviation crossed predefined thresholds.</span></div>
             <div class="step"><span class="stepn">03</span><span class="step-body"><strong>Multi-Metric Correlation:</strong> CPM up + CPC up + CTR down = Poor efficiency. CPM down + CPC down + CTR up = Excellent efficiency.</span></div>
             <div class="step"><span class="stepn">04</span><span class="step-body"><strong>Smart Email System:</strong> Separate monitoring sheets per metric. Email sent only when alert rows exist. Empty sheet means no email. Prevents alert fatigue.</span></div>
@@ -496,7 +560,7 @@ body{background:var(--bg);color:var(--txt);font-family:var(--fb);font-size:16px;
             <div class="oitem">Enabled proactive, not reactive, optimisation</div>
             <div class="oitem">Scalable, low-cost alert framework</div>
           </div>
-          <div class="takeaway"><div class="takeaway-lbl">Key Takeaway</div><div class="takeaway-txt">Alerts are only useful when they are specific, selective, and actionable. This system ensured teams received the right alert, at the right time, for the right platform.
+          <div class="takeaway"><div class="takeaway-lbl">Key Takeaway</div><div class="takeaway-txt">Alerts are only useful when they are specific, selective, and actionable. This system ensured teams received the right alert, at the right time, for the right platform.</div></div>
       </div>
     </div>
   
