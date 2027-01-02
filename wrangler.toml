@@ -1,6 +1,6 @@
 # Cloudflare Pages configuration for jeetthakur.co.in
 # database_id is filled in when the D1 database is created (see docs/DEPLOYMENT.md).
-name = "jeetthakur-portfolio"
+name = "jeet786"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "dist"
 
