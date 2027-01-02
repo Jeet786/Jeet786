@@ -1,0 +1,8 @@
+{
+  "name": "jeetthakur-portfolio",
+  "private": true,
+  "description": "Static portfolio; the build only copies the site files into dist/ for Cloudflare Pages.",
+  "scripts": {
+    "build": "node scripts/build-static.mjs"
+  }
+}
