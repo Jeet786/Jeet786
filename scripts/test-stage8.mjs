@@ -43,7 +43,11 @@ function startOriginal() {
     if (!p.includes('.') && ORIGINAL_FILES.includes(`${p}.html`)) p = `${p}.html`;
     if (!ORIGINAL_FILES.includes(p)) { res.writeHead(404).end('not found'); return; }
     res.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] ?? 'application/octet-stream' });
-    res.end(PAGE_FILES.includes(p) ? expectedHtml(p) : readOriginal(p));
+    // Pages and scripts come from the original commit, so the pricing and contact checks run
+    // the original script. The visual check asks for the current stylesheet and scripts
+    // (x-current-assets), so it compares how the renderer builds pages, not design changes.
+    const current = /^(css|js)\//.test(p) && (p.startsWith('css/') || req.headers['x-current-assets'] === '1');
+    res.end(PAGE_FILES.includes(p) ? expectedHtml(p) : current ? readFileSync(p) : readOriginal(p));
   });
   return new Promise((r) => srv.listen(ORIG_PORT, '127.0.0.1', () => r(srv)));
 }
@@ -274,7 +278,7 @@ async function cmsPhase(browser, staticRedirects) {
   for (const width of [1440, 390]) {
     for (const f of PAGE_FILES) {
       const shot = async (base) => {
-        const c = await siteContext(browser, { width });
+        const c = await siteContext(browser, { width, headers: { 'x-current-assets': '1' } });
         const p = await c.newPage();
         await p.goto(`${base}${pathOf(f)}?country=IN`, { waitUntil: 'load' });
         await settle(p);
