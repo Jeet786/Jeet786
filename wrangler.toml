@@ -7,7 +7,7 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "portfolio-cms"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "4bece552-0e77-4e11-919c-93f27f2c3bb1"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
